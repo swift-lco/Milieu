@@ -15,14 +15,21 @@ public actor KeychainCredentialProvider: CredentialProvider {
         self.synchronizable = synchronizable
     }
 
+    /// Plain items go to the login keychain, which any signed process can use
+    /// (its access list names the binary; a stable signing identity keeps
+    /// "Always Allow" across rebuilds). Only an access group or iCloud sync
+    /// needs the data protection keychain, and with it an entitlement that a
+    /// bare command-line tool cannot carry (errSecMissingEntitlement, -34018).
     private func query(_ reference: CredentialReference) -> [String: Any] {
         var result: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: reference.id,
-            kSecUseDataProtectionKeychain as String: true,
-            kSecAttrSynchronizable as String: synchronizable
         ]
+        if accessGroup != nil || synchronizable {
+            result[kSecUseDataProtectionKeychain as String] = true
+            result[kSecAttrSynchronizable as String] = synchronizable
+        }
         if let accessGroup { result[kSecAttrAccessGroup as String] = accessGroup }
         return result
     }
