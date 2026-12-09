@@ -8,9 +8,25 @@ public enum EnvironmentExtractor {
         _ name: String,
         replacer: EnvironmentReplacer = .init()
     ) throws -> String {
-        guard let raw = ProcessInfo.processInfo.environment[name] else {
-            throw EnvironmentExtractableError.missing(name)
+        let raw: String
+        let layer = EnvironmentLayer.installed
+
+        if let process = ProcessInfo.processInfo.environment[name] {
+            layer?.answeredByProcess(name)
+            raw = process
+        } else {
+            switch layer?.lookup(name) ?? .absent {
+            case .value(let value):
+                raw = value.reveal()
+
+            case .withheld:
+                throw EnvironmentExtractableError.notGranted(name)
+
+            case .absent:
+                throw EnvironmentExtractableError.missing(name)
+            }
         }
+
         guard !raw.isEmpty else {
             throw EnvironmentExtractableError.empty(name)
         }
