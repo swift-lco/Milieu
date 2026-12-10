@@ -7,16 +7,10 @@ extension EnvironmentResolvable {
         _ name: String,
         replacer: EnvironmentReplacer = .init()
     ) throws -> String {
-        guard let raw = ProcessInfo.processInfo.environment[name] else {
-            throw EnvironmentExtractableError.missing(name)
-        }
-        guard !raw.isEmpty else {
-            throw EnvironmentExtractableError.empty(name)
-        }
-        if !replacer.replacements.isEmpty {
-            return replacer.apply(to: raw)
-        }
-        return raw
+        try EnvironmentExtractor.value(
+            name,
+            replacer: replacer
+        )
     }
 
     // Resolve a key with a provided fallback for `.auto`

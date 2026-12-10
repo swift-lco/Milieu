@@ -18,6 +18,12 @@ private let source = """
 \(passed)=from-file
 """
 
+/// `.auto` keys: `milieu_flow_token` → `MILIEU_FLOW_TOKEN`.
+private enum FlowKeys: String, EnvironmentExtractable {
+    case milieu_flow_token
+    case milieu_flow_other
+}
+
 private final class Names: @unchecked Sendable {
     private let lock = NSLock()
     private var names: [String] = []
@@ -165,6 +171,52 @@ extension MilieuFlowSuite {
                 names.all,
                 [token, other, passed],
                 "layer.record-once-per-source-name"
+            )
+        }
+
+        Step("every reader goes through the layer: EnvironmentExtractable keys and `.env` replacements") {
+            let names = Names()
+
+            EnvironmentLayer.install(
+                try EnvironmentLayer.dotEnv(
+                    text: source,
+                    granted: [token],
+                    mode: .enforce
+                )
+            )
+            defer { EnvironmentLayer.install(nil) }
+
+            try Expect.equal(
+                try FlowKeys.milieu_flow_token.value(),
+                "secret-token",
+                "layer.extractable-key-resolves"
+            )
+            try Expect.equal(
+                error { try FlowKeys.milieu_flow_other.value() },
+                .notGranted(other),
+                "layer.extractable-key-not-granted"
+            )
+            try Expect.equal(
+                EnvironmentReplacer(
+                    replacements: [.variable(key: "$T", replacement: .env(token))]
+                ).apply(to: "bearer $T"),
+                "bearer secret-token",
+                "layer.replacement-resolves"
+            )
+
+            EnvironmentLayer.install(
+                try EnvironmentLayer.dotEnv(
+                    text: source,
+                    granted: [],
+                    mode: .record { names.add($0) }
+                )
+            )
+            _ = try FlowKeys.milieu_flow_other.value()
+
+            try Expect.equal(
+                names.all,
+                [other],
+                "layer.extractable-key-recorded"
             )
         }
 

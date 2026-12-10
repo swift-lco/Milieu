@@ -16,7 +16,7 @@ public struct EnvironmentReplacer: EnvironmentReplacing, Equatable {
     private func resolve(_ replacement: EnvironmentReplacementValue) -> String? {
         switch replacement {
         case .value(let s): return s
-        case .env(let name): return ProcessInfo.processInfo.environment[name]
+        case .env(let name): return try? EnvironmentExtractor.resolve(name)
         case .home: return FileManager.default.homeDirectoryForCurrentUser.path
         case .cwd: return FileManager.default.currentDirectoryPath
         }

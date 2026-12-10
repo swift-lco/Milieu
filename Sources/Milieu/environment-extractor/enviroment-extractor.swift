@@ -8,24 +8,7 @@ public enum EnvironmentExtractor {
         _ name: String,
         replacer: EnvironmentReplacer = .init()
     ) throws -> String {
-        let raw: String
-        let layer = EnvironmentLayer.installed
-
-        if let process = ProcessInfo.processInfo.environment[name] {
-            layer?.answeredByProcess(name)
-            raw = process
-        } else {
-            switch layer?.lookup(name) ?? .absent {
-            case .value(let value):
-                raw = value.reveal()
-
-            case .withheld:
-                throw EnvironmentExtractableError.notGranted(name)
-
-            case .absent:
-                throw EnvironmentExtractableError.missing(name)
-            }
-        }
+        let raw = try resolve(name)
 
         guard !raw.isEmpty else {
             throw EnvironmentExtractableError.empty(name)
@@ -184,6 +167,31 @@ public enum EnvironmentExtractor {
 }
 
 extension EnvironmentExtractor {
+    /// The one lookup every reader in Milieu goes through: the process
+    /// environment first, then the installed `EnvironmentLayer`. Returns the
+    /// raw value, empty included; callers decide what empty means.
+    internal static func resolve(
+        _ name: String
+    ) throws -> String {
+        let layer = EnvironmentLayer.installed
+
+        if let process = ProcessInfo.processInfo.environment[name] {
+            layer?.answeredByProcess(name)
+            return process
+        }
+
+        switch layer?.lookup(name) ?? .absent {
+        case .value(let value):
+            return value.reveal()
+
+        case .withheld:
+            throw EnvironmentExtractableError.notGranted(name)
+
+        case .absent:
+            throw EnvironmentExtractableError.missing(name)
+        }
+    }
+
     internal static func debugDescription(default: String? = nil, _ name: String) -> String {
         return `default` ?? "[DEBUG]: \(name) not found in environment"
     }
