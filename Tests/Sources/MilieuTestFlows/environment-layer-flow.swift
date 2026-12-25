@@ -57,7 +57,7 @@ private func error(
 }
 
 extension MilieuFlowSuite {
-    static let environmentLayerFlow = TestFlow(
+    static let environmentLayerFlow = Test(
         "milieu.environment-layer",
         title: "File values resolve in memory, only when granted; record mode names what a process reads",
         tags: [

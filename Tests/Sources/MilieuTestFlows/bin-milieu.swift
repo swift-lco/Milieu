@@ -3,17 +3,12 @@ import TestFlows
 @main
 enum MilieuTestFlowMain {
     static func main() async {
-        await TestFlowCLI.run(
-            suite: MilieuFlowSuite.self,
-            arguments: CommandLine.arguments
-        )
+        await TestFlowCLI.run(MilieuFlowSuite.suite)
     }
 }
 
-enum MilieuFlowSuite: TestFlowRegistry {
-    static let title = "Milieu Test Flows"
-
-    static let flows: [TestFlow] = [
+enum MilieuFlowSuite {
+    static let suite = TestSuite("milieu", title: "Milieu Test Flows", tests: [
         environmentLayerFlow,
-    ]
+    ])
 }
